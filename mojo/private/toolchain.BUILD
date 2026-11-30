@@ -66,7 +66,6 @@ mojo_import(
 
 mojo_toolchain(
     name = "mojo_toolchain",
-    build_tools = [lib[1] for lib in _COMPILER_LIBRARIES],
     implicit_deps = [
         name
         for name, _ in _RUNTIME_LIBRARIES

@@ -34,9 +34,9 @@ def _mojo_toolchain_impl(ctx):
     return [
         platform_common.ToolchainInfo(
             mojo_toolchain_info = MojoToolchainInfo(
-                copts = copts,
-                build_env = ctx.attr.build_env,
-                build_tools = build_files,
+                copts = precompile_copts + copts,
+                build_env = ctx.attr.precompile_env | ctx.attr.build_env,
+                build_tools = precompile_files + build_files,
                 precompile_copts = precompile_copts,
                 precompile_env = ctx.attr.precompile_env,
                 precompile_tools = precompile_files,
@@ -54,7 +54,7 @@ mojo_toolchain = rule(
     attrs = {
         "copts": attr.string_list(
             mandatory = False,
-            doc = "Additional compiler options to pass to the Mojo compiler.",
+            doc = "Additional compiler options to pass to the Mojo compiler. Additive on precompile_copts.",
         ),
         "build_env": attr.string_dict(
             mandatory = False,
