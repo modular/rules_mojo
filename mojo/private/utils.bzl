@@ -126,6 +126,18 @@ def _labels_similar(label1, label2):
         return False
     return True
 
+def _find_file(label, targets):
+    # type: (Label, list[Target]) -> File
+    """Finds a label in a list of targets. Asserts that it exists and maps to exactly one file."""
+    for target in targets:
+        if label != target.label and not _labels_similar(label, target.label):
+            continue
+        files = target.files.to_list()
+        if len(files) != 1:
+            fail("expected {} to expand to exactly one file, got {}".format(label, len(files)))
+        return files[0]
+    fail("unable to map {} to an input".format(label))
+
 def handle_copt(ctx, copt, args):
     # type: (ctx, string, Args) -> None
     """Handles make variable expansion in copts
@@ -140,14 +152,63 @@ def handle_copt(ctx, copt, args):
     """
     if "$(" in copt:
         format_string, label = _extract_label(ctx, copt)
-        for input in ctx.attr.additional_compiler_inputs:
-            if label != input.label and not _labels_similar(label, input.label):
-                continue
-            files = input.files.to_list()
-            if len(files) != 1:
-                fail("expected exactly one file")
-            args.add(files[0], format = format_string)
-            return
-        fail("input {} not found in additional_compiler_inputs".format(label))
+        input_file = _find_file(label, ctx.attr.additional_compiler_inputs)
+        args.add(input_file, format = format_string)
     else:
         args.add(copt)
+
+def parse_env(ctx, env, targets):
+    # type: (ctx, dict[string, string], list[Target]) -> dict[string, tuple[string, File | None]]
+    """Parses the values of an env dict without expanding paths.
+
+    ctx.expand_location can't be used for this since it doesn't support path
+    mapping, so $(location), $(execpath) and $(rootpath) are instead turned into
+    File references that get expanded by resolve_env, or by an Args object, once
+    the action is being constructed.
+
+    Args:
+        ctx: The rule context, used to resolve labels.
+        env: Dict of str -> str, where values may contain $(location <label>),
+            $(execpath <label>) or $(rootpath <label>).
+        targets: Targets that labels in env may refer to.
+
+    Returns:
+        Mapping from each env var key to either a plain string or a format string and a file.
+    """
+    result = {}
+    for key, value in env.items():
+        if "$(" in value:
+            format_string, label = _extract_label(ctx, value)
+            input_file = _find_file(label, targets)
+            result[key] = (format_string, input_file)
+        else:
+            result[key] = (value,)
+    return result
+
+def _format_value(value, is_runtime):
+    # type: (tuple[string, File | None], bool) -> string
+    fmt, file = value
+    if file != None:
+        return fmt.format(file.short_path if is_runtime else file.path)
+    else:
+        return fmt
+
+def resolve_env(env, is_runtime = False):
+    # type: (dict[string, tuple[string, File | None]], bool) -> dict[string, string]
+    """Turns the output of parse_env into plain strings.
+
+    NOTE: This does not support path mapping, the paths are always the unmapped
+    ones. Only use for envs that can't be path mapped.
+
+    Args:
+        env: Output of parse_env.
+        is_runtime: Whether the paths are for runtime, in which case all
+            file references are runfiles-relative.
+
+    Returns:
+        Dict of str -> str.
+    """
+    return {
+        key: _format_value(value, is_runtime)
+        for key, value in env.items()
+    }

@@ -2,6 +2,7 @@
 
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("//mojo:providers.bzl", "MojoCoptsToolchainInfo", "MojoInfo", "MojoToolchainInfo")
+load("//mojo/private:utils.bzl", "parse_env")
 
 def _mojo_toolchain_impl(ctx):
     precompile_files = []
@@ -13,6 +14,20 @@ def _mojo_toolchain_impl(ctx):
     for dep in ctx.attr.build_tools + [ctx.attr.lld]:
         build_files.append(dep[DefaultInfo].default_runfiles.files)
         build_files.append(dep[DefaultInfo].files)
+
+    # $(location) and friends are NOT expanded to strings here, since
+    # ctx.expand_location doesn't support path mapping. Instead the values are
+    # parsed into pieces (strings and Files) that are expanded when the args of
+    # an action are constructed. See parse_env in //mojo/private:utils.bzl.
+    #
+    # Each env resolves against the tools available to that kind of action.
+    # build_env is additive on precompile_env, so it can also reference the
+    # precompile tools.
+    precompile_targets = ctx.attr.precompile_tools + [ctx.attr.mojo]
+    build_targets = ctx.attr.build_tools + [ctx.attr.lld] + precompile_targets
+    precompile_env = parse_env(ctx, ctx.attr.precompile_env, precompile_targets)
+    build_env = precompile_env | parse_env(ctx, ctx.attr.build_env, build_targets)
+    runtime_env = parse_env(ctx, ctx.attr.runtime_env, ctx.attr.extra_runfiles)
 
     copts = list(ctx.attr.copts)
     precompile_copts = list(ctx.attr.precompile_copts)
@@ -36,14 +51,17 @@ def _mojo_toolchain_impl(ctx):
             mojo_toolchain_info = MojoToolchainInfo(
                 copts = precompile_copts + copts,
                 build_env = ctx.attr.precompile_env | ctx.attr.build_env,
+                preprocessed_build_env = build_env,
                 build_tools = precompile_files + build_files,
                 precompile_copts = precompile_copts,
                 precompile_env = ctx.attr.precompile_env,
+                preprocessed_precompile_env = precompile_env,
                 precompile_tools = precompile_files,
                 lld = ctx.executable.lld,
                 mojo = ctx.executable.mojo,
                 implicit_deps = ctx.attr.implicit_deps,
                 runtime_env = ctx.attr.runtime_env,
+                preprocessed_runtime_env = runtime_env,
                 extra_runfiles = ctx.attr.extra_runfiles,
             ),
         ),
@@ -58,7 +76,7 @@ mojo_toolchain = rule(
         ),
         "build_env": attr.string_dict(
             mandatory = False,
-            doc = "Dict of environment variables to set during compilation. Additive on precompile_env.",
+            doc = "Dict of environment variables to set during compilation. Additive on precompile_env. Supports $(location) for build_tools, precompile_tools, mojo and lld.",
         ),
         "build_tools": attr.label_list(
             providers = [DefaultInfo],
@@ -73,7 +91,7 @@ mojo_toolchain = rule(
         ),
         "precompile_env": attr.string_dict(
             mandatory = False,
-            doc = "Dict of environment variables to set during precompilation.",
+            doc = "Dict of environment variables to set during precompilation. Supports $(location) for precompile_tools and mojo.",
         ),
         "precompile_tools": attr.label_list(
             providers = [DefaultInfo],
@@ -104,7 +122,7 @@ mojo_toolchain = rule(
         ),
         "runtime_env": attr.string_dict(
             mandatory = False,
-            doc = "Dict of environment variables to set on compiled Mojo programs at runtime.",
+            doc = "Dict of environment variables to set on compiled Mojo programs at runtime. Supports $(location) and $(rootpath) for extra_runfiles.",
         ),
         "extra_runfiles": attr.label_list(
             providers = [DefaultInfo],
