@@ -157,7 +157,7 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
             "MODULAR_MOJO_MAX_LLD_PATH": "/dev/null",  # Make sure this fails if accessed
             "PATH": "/dev/null",  # Avoid using the host's PATH
             "TEST_TMPDIR": ".",
-        } | resolve_env(mojo_toolchain.build_env),  # TODO
+        } | resolve_env(mojo_toolchain.build_env),
         use_default_shell_env = True,
         exec_group = "mojo_compile",
         toolchain = "//:toolchain_type",
@@ -255,7 +255,7 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
         "PYTHONPATH": python_path,
         "PYTHONSAFEPATH": "affirmative",
     }
-    runtime_env.update(mojo_toolchain.runtime_env)
+    runtime_env.update(resolve_env(mojo_toolchain.runtime_env, is_runtime = True))
     for key, value in runtime_env.items():
         runtime_env[key] = ctx.expand_make_variables(
             "env",

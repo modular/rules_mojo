@@ -97,7 +97,7 @@ def _mojo_library_implementation(ctx):
             "MODULAR_CRASH_REPORTING_ENABLED": "false",
             "PATH": "/dev/null",  # Avoid using the host's PATH
             "TEST_TMPDIR": ".",  # Make sure any cache files are written to somewhere bazel will cleanup
-        } | resolve_env(mojo_toolchain.build_env),  # TODO
+        } | resolve_env(mojo_toolchain.build_env),
         use_default_shell_env = True,
         toolchain = "//:toolchain_type",
         execution_requirements = {
