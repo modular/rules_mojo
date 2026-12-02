@@ -255,7 +255,7 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
         "PYTHONPATH": python_path,
         "PYTHONSAFEPATH": "affirmative",
     }
-    runtime_env.update(resolve_env(mojo_toolchain.runtime_env, is_runtime = True))
+    runtime_env.update(resolve_env(mojo_toolchain.preprocessed_runtime_env, is_runtime = True))
     for key, value in runtime_env.items():
         runtime_env[key] = ctx.expand_make_variables(
             "env",
