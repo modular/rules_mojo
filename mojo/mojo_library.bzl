@@ -5,7 +5,7 @@ load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("//mojo:providers.bzl", "MojoInfo")
-load("//mojo/private:utils.bzl", "MOJO_EXTENSIONS", "collect_mojoinfo", "format_import", "handle_copt", "is_exec_config", "resolve_env")
+load("//mojo/private:utils.bzl", "MOJO_EXTENSIONS", "collect_mojoinfo", "format_import", "handle_copt", "env_shim_attrs", "is_exec_config", "shim_args")
 
 def _format_include(arg):
     return ["-I", arg.dirname]
@@ -86,18 +86,18 @@ def _mojo_library_implementation(ctx):
     file_args.add_all(import_paths, map_each = format_import)
     file_args.add_all([ctx.files.srcs[0]], map_each = _format_root)
     ctx.actions.run(
-        executable = mojo_toolchain.mojo,
+        executable = ctx.executable._env_shim,
         inputs = depset(ctx.files.srcs + ctx.files.additional_compiler_inputs, transitive = [transitive_mojodeps]),
         tools = mojo_toolchain.precompile_tools,
         outputs = precompile_outputs,
-        arguments = [args, file_args],
+        arguments = [shim_args(ctx, mojo_toolchain.mojo, mojo_toolchain.preprocessed_precompile_env), args, file_args],
         mnemonic = "MojoPrecompile",
         progress_message = "%{label} precompiling mojo file",
         env = {
             "MODULAR_CRASH_REPORTING_ENABLED": "false",
             "PATH": "/dev/null",  # Avoid using the host's PATH
             "TEST_TMPDIR": ".",  # Make sure any cache files are written to somewhere bazel will cleanup
-        } | resolve_env(mojo_toolchain.build_env),
+        },
         use_default_shell_env = True,
         toolchain = "//:toolchain_type",
         execution_requirements = {
@@ -186,6 +186,6 @@ Note: If anything other than ".", implies a `-namespace`.
         "_export_fixits": attr.label(
             default = Label("@rules_mojo//:experimental_export_fixits"),
         ),
-    },
+    } | env_shim_attrs(),
     toolchains = ["//:toolchain_type"],
 )

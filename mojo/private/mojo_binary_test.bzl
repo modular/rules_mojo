@@ -9,7 +9,7 @@ load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("@rules_python//python:py_info.bzl", "PyInfo")
 load("//mojo:providers.bzl", "MojoInfo")
 load(":transitions.bzl", "python_version_transition")
-load(":utils.bzl", "MOJO_EXTENSIONS", "collect_mojoinfo", "format_import", "handle_copt", "is_exec_config", "resolve_env")
+load(":utils.bzl", "MOJO_EXTENSIONS", "collect_mojoinfo", "env_shim_attrs", "format_import", "handle_copt", "is_exec_config", "resolve_env", "shim_args")
 
 _PYTHON_TOOLCHAIN_TYPE = "@rules_python//python:toolchain_type"
 _ATTRS = {
@@ -55,7 +55,7 @@ by bazel.
     "_export_fixits": attr.label(
         default = Label("@rules_mojo//:experimental_export_fixits"),
     ),
-}
+} | env_shim_attrs("mojo_compile")
 
 _TOOLCHAINS = use_cpp_toolchain() + [
     _PYTHON_TOOLCHAIN_TYPE,
@@ -143,11 +143,11 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
         args.add("--experimental-export-fixit", fixits_file)
 
     ctx.actions.run(
-        executable = mojo_toolchain.mojo,
+        executable = ctx.executable._env_shim,
         tools = mojo_toolchain.build_tools,
         inputs = depset(ctx.files.srcs + ctx.files.additional_compiler_inputs, transitive = [transitive_mojodeps]),
         outputs = compile_outputs,
-        arguments = [args],
+        arguments = [shim_args(ctx, mojo_toolchain.mojo, mojo_toolchain.preprocessed_build_env), args],
         mnemonic = "MojoCompile",
         progress_message = "%{label} compiling mojo object",
         env = {
@@ -157,7 +157,7 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
             "MODULAR_MOJO_MAX_LLD_PATH": "/dev/null",  # Make sure this fails if accessed
             "PATH": "/dev/null",  # Avoid using the host's PATH
             "TEST_TMPDIR": ".",
-        } | resolve_env(mojo_toolchain.build_env),
+        },
         use_default_shell_env = True,
         exec_group = "mojo_compile",
         toolchain = "//:toolchain_type",

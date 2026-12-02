@@ -182,14 +182,14 @@ def parse_env(ctx, env, targets):
             input_file = _find_file(label, targets)
             result[key] = (format_string, input_file)
         else:
-            result[key] = (value,)
+            result[key] = (value, None)
     return result
 
 def _format_value(value, is_runtime):
     # type: (tuple[string, File | None], bool) -> string
     fmt, file = value
     if file != None:
-        return fmt.format(file.short_path if is_runtime else file.path)
+        return fmt % (file.short_path if is_runtime else file.path)
     else:
         return fmt
 
@@ -211,4 +211,48 @@ def resolve_env(env, is_runtime = False):
     return {
         key: _format_value(value, is_runtime)
         for key, value in env.items()
+    }
+
+def shim_args(ctx, mojo, env):
+    # type: (ctx, Label, dict[string, tuple[string, File | None]]) -> Args
+    """Creates the args that make env_shim.sh run mojo with the given env.
+
+    The result should be passed first in `arguments`, with env_shim.sh as the
+    action's executable.
+
+    Args:
+        ctx: The rule context.
+        mojo: The real mojo executable.
+        env: Output of parse_env, to set when running mojo.
+
+    Returns:
+        An Args object.
+    """
+    args = ctx.actions.args()
+    for key, (fmt, file) in sorted(env.items()):
+        if file != None:
+            # fmt is already a format string with a single %s for the file.
+            args.add(file, format = "--env=" + key.replace("%", "%%") + "=" + fmt)
+        else:
+            args.add("--env=" + key + "=" + fmt)
+    args.add("--")
+    args.add(mojo)
+    return args
+
+def env_shim_attrs(exec_group = None):
+    """Private attributes a rule needs to run mojo through the env shim.
+
+    Args:
+        exec_group: The exec group the shim runs in, or None for the default one.
+
+    Returns:
+        Dict of attributes to merge into the rule's attrs.
+    """
+    return {
+        "_env_shim": attr.label(
+            default = Label("//mojo/private:env_shim.sh"),
+            allow_single_file = True,
+            executable = True,
+            cfg = config.exec(exec_group) if exec_group else "exec",
+        ),
     }
