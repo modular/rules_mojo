@@ -1,1 +1,4 @@
-exports_files(["env_shim.sh"], visibility = ["//mojo:__pkg__"])
+exports_files(
+    ["env_shim.sh"],
+    visibility = ["//visibility:public"],
+)
