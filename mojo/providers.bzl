@@ -14,14 +14,17 @@ MojoToolchainInfo = provider(
     fields = {
         "copts": "Additional compiler options to pass to the Mojo compiler.",
         "build_env": "Dict of environment variables to set during compilation. Additive on precompile_env.",
+        "preprocessed_build_env": "Like build_env, but as a `dict[string, list[string | File]]` of pieces whose concatenation is the value. Useful for manual path mapping.",
         "build_tools": "Extra files to make available to the compiler during compilation. Additive on precompile_tools.",
         "precompile_copts": "Additional compiler options to pass to the Mojo compiler when running 'mojo precompile'.",
         "precompile_env": "Dict of environment variables to set during precompilation.",
+        "preprocessed_precompile_env": "Like precompile_env, but as a `dict[string, list[string | File]]` of pieces whose concatenation is the value. Useful for manual path mapping.",
         "precompile_tools": "Extra files to make available to the compiler during precompilation.",
         "lld": "The lld compiler executable to link with",
         "mojo": "The mojo compiler executable to build with",
         "implicit_deps": "Implicit dependencies that every target should depend on, providing either CcInfo, or MojoInfo",
         "runtime_env": "Dict of environment variables to set during runtime.",
+        "preprocessed_runtime_env": "Like runtime_env, but as a `dict[string, list[string | File]]` of pieces whose concatenation is the value. Useful for manual path mapping.",
         "extra_runfiles": "Extra files to make available during runtime.",
     },
 )
