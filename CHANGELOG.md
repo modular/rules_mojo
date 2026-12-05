@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/modular/rules_mojo/compare/0.9.0...0.9.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* update another CLA bot token reference ([#123](https://github.com/modular/rules_mojo/issues/123)) ([32665f3](https://github.com/modular/rules_mojo/commit/32665f32b31bea3397133a2af820f1805f38e760))
+
 ## [0.9.0](https://github.com/modular/rules_mojo/compare/0.8.0...0.9.0) (2026-12-05)
 
 
