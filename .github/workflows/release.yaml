@@ -8,12 +8,9 @@ on:
         required: true
         type: string
     secrets:
-      publish_token:
-        description: Token for pushing to the BCR fork and opening its pull request
+      CLA_BOT_PRIVATE_KEY:
+        description: Private key of the GitHub App used to mint the BCR publishing token
         required: true
-      BCR_PUBLISH_TOKEN:
-        description: Repository secret used as the fallback for manual dispatch
-        required: false
   workflow_dispatch:
     inputs:
       tag_name:
@@ -109,8 +106,28 @@ jobs:
       mount_bazel_caches: false
       release_files: rules_mojo-*.tar.gz
 
-  publish-to-bcr:
+  # Mint a short-lived GitHub App token instead of using a static PAT.
+  bcr-token:
     needs: [validate, release]
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      token: ${{ steps.app-token.outputs.token }}
+    steps:
+      - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        id: app-token
+        with:
+          client-id: ${{ vars.CLA_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.CLA_BOT_PRIVATE_KEY }}
+          owner: modular
+          repositories: bazel-central-registry
+          permission-contents: write
+          # The token is used by a later job, so it must outlive this one.
+          # It still expires on its own after an hour.
+          skip-token-revoke: true
+
+  publish-to-bcr:
+    needs: [validate, release, bcr-token]
     permissions:
       actions: read
       contents: write
@@ -120,4 +137,4 @@ jobs:
     with:
       tag_name: ${{ needs.validate.outputs.tag_name }}
     secrets:
-      publish_token: ${{ secrets.publish_token || secrets.BCR_PUBLISH_TOKEN }}
+      publish_token: ${{ needs.bcr-token.outputs.token }}
