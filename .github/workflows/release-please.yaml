@@ -51,7 +51,7 @@ jobs:
     with:
       tag_name: ${{ needs.release-please.outputs.tag_name }}
     secrets:
-      publish_token: ${{ secrets.BCR_PUBLISH_TOKEN }}
+      BCR_BOT_PRIVATE_KEY: ${{ secrets.BCR_BOT_PRIVATE_KEY }}
     permissions:
       actions: read
       contents: write
