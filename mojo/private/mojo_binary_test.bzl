@@ -6,6 +6,7 @@ load("@build_bazel_rules_android//:link_hack.bzl", "link_hack")  # See link_hack
 load("@rules_cc//cc:find_cc_toolchain.bzl", "find_cc_toolchain", "use_cc_toolchain")
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
+load("@rules_cc//cc/common:cc_shared_library_info.bzl", "CcSharedLibraryInfo")
 load("@rules_python//python:py_info.bzl", "PyInfo")
 load("//mojo:providers.bzl", "MojoInfo")
 load(":transitions.bzl", "python_version_transition")
@@ -264,6 +265,13 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
         )
 
     if shared_library:
+        linker_input = cc_common.create_linker_input(
+            owner = ctx.label,
+            libraries = depset(
+                [linking_outputs.library_to_link],
+                transitive = transitive_libraries,
+            ),
+        )
         return [
             DefaultInfo(
                 executable = linking_outputs.library_to_link.resolved_symlink_dynamic_library,
@@ -275,16 +283,17 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
             ),
             CcInfo(
                 linking_context = cc_common.create_linking_context(
-                    linker_inputs = depset([
-                        cc_common.create_linker_input(
-                            owner = ctx.label,
-                            libraries = depset(
-                                [linking_outputs.library_to_link],
-                                transitive = transitive_libraries,
-                            ),
-                        ),
-                    ]),
+                    linker_inputs = depset([linker_input]),
                 ),
+            ),
+            # For the dynamic_deps of cc_binary and cc_shared_library. Owns no
+            # cc_library targets another link could share, so nothing is
+            # exported or reported as linked statically.
+            CcSharedLibraryInfo(
+                dynamic_deps = depset(),
+                exports = [],
+                link_once_static_libs = [],
+                linker_input = linker_input,
             ),
             OutputGroupInfo(**output_group_kwargs),
         ]
