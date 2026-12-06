@@ -243,6 +243,8 @@ mojo_host_platform = repository_rule(
     environ = [
         "MOJO_IGNORE_UNKNOWN_GPUS",
         "MOJO_VERBOSE_GPU_DETECT",
+        # Ignored, can be set by wrappers to force redetection.
+        "MOJO_HOST_FINGERPRINT",
     ],
     attrs = {
         "gpu_mapping": attr.string_dict(
