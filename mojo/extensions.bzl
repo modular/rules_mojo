@@ -94,12 +94,13 @@ def _mojo_toolchain_impl(rctx):
         platform = _PLATFORM_MAPPINGS[rctx.attr.platform] if whl == "mojo_compiler" else "any"
         sha_key = rctx.attr.platform if whl == "mojo_compiler" else "mojo_compiler_mojo_libs"
         release = _KNOWN_RELEASES.get(rctx.attr.version, {}).get(sha_key)
+        sha256 = rctx.attr.sha256s.get(sha_key) or (release.sha256 if release else "")
         url = "{}/{}-{}-py3-none-{}.whl".format(base_url, whl, rctx.attr.version, platform)
         if release and not rctx.attr.base_url:
             url = release.url
         rctx.download_and_extract(
             url = url,
-            sha256 = release.sha256 if release else "",
+            sha256 = sha256,
             type = "zip",
             strip_prefix = "{}-{}.data/platlib/modular".format(whl, rctx.attr.version),
         )
@@ -128,6 +129,9 @@ _mojo_toolchain_repository = repository_rule(
         "base_url": attr.string(
             doc = "Override the base download URL for the prebuilt package.",
             default = "",
+        ),
+        "sha256s": attr.string_dict(
+            doc = "The checksum of each wheel, overriding the known releases.",
         ),
         "use_prebuilt_packages": attr.bool(
             doc = "Whether to automatically add prebuilt mojo packages to every mojo target.",
@@ -189,6 +193,7 @@ def _setup_toolchains(root_module, rules_mojo_module):
             version = tags.version,
             platform = platform,
             base_url = tags.base_url,
+            sha256s = tags.sha256s,
             use_prebuilt_packages = tags.use_prebuilt_packages,
         )
 
@@ -234,7 +239,6 @@ def _mojo_impl(mctx):
 _toolchain_tag = tag_class(
     doc = "Tags for downloading Mojo toolchains.",
     attrs = {
-        # TODO: Add an attribute to pass through shas
         "version": attr.string(
             doc = "The version of the Mojo toolchain to download.",
             default = _DEFAULT_VERSION,
@@ -242,6 +246,14 @@ _toolchain_tag = tag_class(
         "base_url": attr.string(
             doc = "Override the base download URL for the prebuilt package.",
             default = "",
+        ),
+        "sha256s": attr.string_dict(
+            doc = """\
+The checksum of each downloaded wheel, for versions that are not in the known
+releases. The keys are the platforms (`linux_aarch64`, `linux_x86_64`,
+`macos_arm64`) for the compiler and `mojo_compiler_mojo_libs` for the
+platform independent libraries. `tools/getshas.py` prints them.
+""",
         ),
         "use_prebuilt_packages": attr.bool(
             doc = "Whether to automatically add prebuilt mojo packages to every mojo target.",
