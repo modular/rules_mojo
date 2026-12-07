@@ -38,6 +38,8 @@ def _count_up_dirs(path):
 
 def _mojo_library_implementation(ctx):
     mojo_toolchain = ctx.toolchains["//:toolchain_type"].mojo_toolchain_info
+    if ctx.attr.override_toolchain:
+        mojo_toolchain = ctx.attr.override_toolchain[platform_common.ToolchainInfo].mojo_toolchain_info
 
     mojo_precmp_file = ctx.actions.declare_file(ctx.label.name + ".mojoc")
     args = ctx.actions.args()
@@ -180,6 +182,13 @@ Note: If anything other than ".", implies a `-namespace`.
             default = ".",
         ),
         "data": attr.label_list(),
+        "override_toolchain": attr.label(
+            providers = [platform_common.ToolchainInfo],
+            doc = """\
+A `mojo_toolchain` to compile this target with instead of the resolved one, for
+example one with a prebuilt compiler.
+""",
+        ),
         "_mojo_precompile_copts": attr.label(
             default = Label("//:mojo_precompile_copt"),
         ),
