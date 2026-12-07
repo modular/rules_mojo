@@ -26,6 +26,13 @@ _ATTRS = {
     ),
     "data": attr.label_list(allow_files = True),
     "enable_assertions": attr.bool(default = True),
+    "override_toolchain": attr.label(
+        providers = [platform_common.ToolchainInfo],
+        doc = """\
+A `mojo_toolchain` to build and run this target with instead of the resolved
+one, for example one with a prebuilt compiler and runtime.
+""",
+    ),
     "env": attr.string_dict(),
     "linkopts": attr.string_list(
         doc = "Additional options to pass to the linker.",
@@ -96,6 +103,8 @@ def _format_include(arg):
 def _mojo_binary_test_implementation(ctx, *, shared_library = False):
     cc_toolchain = find_cc_toolchain(ctx)
     mojo_toolchain = ctx.exec_groups["mojo_compile"].toolchains["//:toolchain_type"].mojo_toolchain_info
+    if ctx.attr.override_toolchain:
+        mojo_toolchain = ctx.attr.override_toolchain[platform_common.ToolchainInfo].mojo_toolchain_info
     py_toolchain = ctx.toolchains[_PYTHON_TOOLCHAIN_TYPE]
 
     object_file = ctx.actions.declare_file(ctx.label.name + ".lo")
