@@ -21,7 +21,7 @@ _COMPILER_LIBRARIES = [
             "lib/libLLVMSupport.*",
             "lib/libLLVM.*",
             "lib/libMLIR.*",
-            "lib/MDriverCompilation.*",
+            "lib/libMDriverCompilation.*",
             "lib/libclangBasic.*",
         ],
         allow_empty = True,
