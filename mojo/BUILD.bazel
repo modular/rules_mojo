@@ -14,6 +14,7 @@ bzl_library(
     deps = [
         ":mojo_host_platform",
         "//mojo/private:mojo_gpu_toolchains_repository",
+        "@bazel_tools//tools:bzl_srcs",
     ],
 )
 

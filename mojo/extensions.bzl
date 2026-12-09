@@ -1,5 +1,6 @@
 """MODULE.bazel extensions for Mojo toolchains."""
 
+load("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
 load("//mojo:mojo_host_platform.bzl", "mojo_host_platform")
 load("//mojo/private:mojo_gpu_toolchains_repository.bzl", "mojo_gpu_toolchains_repository")
 
@@ -89,21 +90,8 @@ _PLATFORM_MAPPINGS = {
 }
 
 def _mojo_toolchain_impl(rctx):
-    for whl in "mojo_compiler", "mojo_compiler_mojo_libs":
-        base_url = (rctx.attr.base_url or "https://whl.modular.com/nightly") + "/" + whl.replace("_", "-")
-        platform = _PLATFORM_MAPPINGS[rctx.attr.platform] if whl == "mojo_compiler" else "any"
-        sha_key = rctx.attr.platform if whl == "mojo_compiler" else "mojo_compiler_mojo_libs"
-        release = _KNOWN_RELEASES.get(rctx.attr.version, {}).get(sha_key)
-        sha256 = rctx.attr.sha256s.get(sha_key) or (release.sha256 if release else "")
-        url = "{}/{}-{}-py3-none-{}.whl".format(base_url, whl, rctx.attr.version, platform)
-        if release and not rctx.attr.base_url:
-            url = release.url
-        rctx.download_and_extract(
-            url = url,
-            sha256 = sha256,
-            type = "zip",
-            strip_prefix = "{}-{}.data/platlib/modular".format(whl, rctx.attr.version),
-        )
+    version = tuple([int(part) for part in rctx.attr.version.split(".")[:3]])
+    rctx.file("version.bzl", content = "MOJO_VERSION = {}\n".format(repr(version)))
 
     rctx.template(
         "BUILD.bazel",
@@ -115,24 +103,9 @@ def _mojo_toolchain_impl(rctx):
 
 _mojo_toolchain_repository = repository_rule(
     implementation = _mojo_toolchain_impl,
-    doc = "A Mojo toolchain repository rule.",
+    doc = "The Mojo toolchain repository, registering a toolchain per exec platform. The compiler and runtime libraries are selected by exec and target platform.",
     attrs = {
-        "version": attr.string(
-            doc = "The version of the Mojo toolchain to download.",
-            mandatory = True,
-        ),
-        "platform": attr.string(
-            doc = "The platform to download the Mojo toolchain for.",
-            values = _PLATFORMS,
-            mandatory = True,
-        ),
-        "base_url": attr.string(
-            doc = "Override the base download URL for the prebuilt package.",
-            default = "",
-        ),
-        "sha256s": attr.string_dict(
-            doc = "The checksum of each wheel, overriding the known releases.",
-        ),
+        "version": attr.string(doc = "The Mojo toolchain version, exposed as MOJO_VERSION in version.bzl.", mandatory = True),
         "use_prebuilt_packages": attr.bool(
             doc = "Whether to automatically add prebuilt mojo packages to every mojo target.",
             mandatory = True,
@@ -143,59 +116,34 @@ _mojo_toolchain_repository = repository_rule(
     },
 )
 
-def _mojo_toolchain_hub_impl(rctx):
-    lines = []
-    for platform in rctx.attr.platforms:
-        lines.append("""
-toolchain(
-    name = "{platform}_toolchain",
-    exec_compatible_with = [
-        "@platforms//cpu:{cpu}",
-        "@platforms//os:{os}",
-    ],
-    target_compatible_with = [  # Wheels only contain support libraries for 1 platform and cross OS compilation is not supported.
-        "@platforms//cpu:{cpu}",
-        "@platforms//os:{os}",
-    ],
-    toolchain = "@mojo_toolchain_{platform}//:mojo_toolchain",
-    toolchain_type = "@rules_mojo//:toolchain_type",
-)
-""".format(
-            platform = platform,
-            cpu = "x86_64" if "x86_64" in platform else "aarch64",
-            os = "macos" if "macos" in platform else "linux",
-        ))
-
-    rctx.file("BUILD.bazel", content = "\n".join(lines))
-
-    version = tuple([int(part) for part in rctx.attr.version.split(".")[:3]])
-    rctx.file("version.bzl", content = "MOJO_VERSION = {}\n".format(repr(version)))
-
-_mojo_toolchain_hub = repository_rule(
-    implementation = _mojo_toolchain_hub_impl,
-    doc = "A convenience repository for registering all potential Mojo toolchains at once.",
-    attrs = {
-        "platforms": attr.string_list(doc = "The platforms to register Mojo toolchains for."),
-        "version": attr.string(doc = "The Mojo toolchain version, exposed as MOJO_VERSION in version.bzl.", mandatory = True),
-    },
-)
-
 def _setup_toolchains(root_module, rules_mojo_module):
     toolchains = root_module.tags.toolchain or rules_mojo_module.tags.toolchain
     if len(toolchains) > 1:
         fail("mojo.toolchain() can only be called once per module.")
 
     tags = toolchains[0]
-    for platform in _PLATFORMS:
-        name = "mojo_toolchain_{}".format(platform)
-        _mojo_toolchain_repository(
-            name = name,
-            version = tags.version,
-            platform = platform,
-            base_url = tags.base_url,
-            sha256s = tags.sha256s,
-            use_prebuilt_packages = tags.use_prebuilt_packages,
+    for platform in _PLATFORMS + ["mojo_compiler_mojo_libs"]:
+        whl = "mojo_compiler_mojo_libs" if platform == "mojo_compiler_mojo_libs" else "mojo_compiler"
+        base_url = (tags.base_url or "https://whl.modular.com/nightly") + "/" + whl.replace("_", "-")
+        wheel_platform = _PLATFORM_MAPPINGS.get(platform, "any")
+        release = _KNOWN_RELEASES.get(tags.version, {}).get(platform)
+        url = "{}/{}-{}-py3-none-{}.whl".format(base_url, whl, tags.version, wheel_platform)
+        if release and not tags.base_url:
+            url = release.url
+        http_archive(
+            name = platform if platform == "mojo_compiler_mojo_libs" else "mojo_compiler_" + platform,
+            url = url,
+            sha256 = tags.sha256s.get(platform) or (release.sha256 if release else ""),
+            type = "zip",
+            strip_prefix = "{}-{}.data/platlib/modular".format(whl, tags.version),
+            build_file = "//mojo/private:libs.BUILD" if whl == "mojo_compiler_mojo_libs" else "//mojo/private:compiler.BUILD",
         )
+
+    _mojo_toolchain_repository(
+        name = "mojo_toolchains",
+        version = tags.version,
+        use_prebuilt_packages = tags.use_prebuilt_packages,
+    )
 
     gpu_toolchains = root_module.tags.gpu_toolchains or rules_mojo_module.tags.gpu_toolchains
     if len(gpu_toolchains) > 1:
@@ -209,12 +157,6 @@ def _setup_toolchains(root_module, rules_mojo_module):
     mojo_host_platform(
         name = "mojo_host_platform",
         gpu_mapping = gpu_toolchain.gpu_mapping,
-    )
-
-    _mojo_toolchain_hub(
-        name = "mojo_toolchains",
-        platforms = _PLATFORMS,
-        version = tags.version,
     )
 
 def _mojo_impl(mctx):
