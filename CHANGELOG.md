@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.10.0](https://github.com/modular/rules_mojo/compare/0.9.1...0.10.0) (2026-12-09)
+
+
+### Features
+
+* Add `override_toolchain` ([#127](https://github.com/modular/rules_mojo/issues/127)) ([298d504](https://github.com/modular/rules_mojo/commit/298d5044c66ebc6f61738e3d61cb621217560495))
+* Add `sha256` map on mojo.toolchain ([#129](https://github.com/modular/rules_mojo/issues/129)) ([b258b45](https://github.com/modular/rules_mojo/commit/b258b45eb791ddca8c22fe325ba8b0cea3908661))
+* Autoconfigure toolchain to cross compile ([#131](https://github.com/modular/rules_mojo/issues/131)) ([db4e1ae](https://github.com/modular/rules_mojo/commit/db4e1aeddee9abe87155caaaa0c62d593eb7b6ab))
+
+
+### Bug Fixes
+
+* Allow MOJO_HOST_FINGERPRINT to be set to force redetection ([#126](https://github.com/modular/rules_mojo/issues/126)) ([8a17c93](https://github.com/modular/rules_mojo/commit/8a17c93ae5435d228988e8886810bf31ebd1c675))
+* Fix incorrect DSO name in toolchain ([#130](https://github.com/modular/rules_mojo/issues/130)) ([df703fa](https://github.com/modular/rules_mojo/commit/df703fad02bffd73d705c5747f2617f6fa890d50))
+
 ## [0.9.1](https://github.com/modular/rules_mojo/compare/0.9.0...0.9.1) (2026-12-05)
 
 
