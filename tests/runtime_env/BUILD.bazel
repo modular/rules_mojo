@@ -1,0 +1,25 @@
+load("//mojo:mojo_test.bzl", "mojo_test")
+load(":toolchain_with_runtime_env.bzl", "toolchain_with_runtime_env")
+
+toolchain_with_runtime_env(
+    name = "toolchain",
+    runtime_env = {"RULES_MOJO_TEST_VALUE": "toolchain"},
+    toolchain = "@mojo_toolchains//:mojo_toolchain",
+)
+
+# The toolchain's runtime environment applies when the test sets nothing.
+mojo_test(
+    name = "toolchain_env_test",
+    srcs = ["env_test.mojo"],
+    args = ["toolchain"],
+    override_toolchain = ":toolchain",
+)
+
+# A test's own `env` takes precedence over the toolchain's runtime environment.
+mojo_test(
+    name = "test_env_overrides_toolchain_env_test",
+    srcs = ["env_test.mojo"],
+    args = ["test"],
+    env = {"RULES_MOJO_TEST_VALUE": "test"},
+    override_toolchain = ":toolchain",
+)
