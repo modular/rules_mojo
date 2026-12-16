@@ -9,8 +9,8 @@ on:
         required: true
         type: string
     secrets:
-      publish_token:
-        description: Token for pushing to the BCR fork and opening its pull request
+      BCR_BOT_PRIVATE_KEY:
+        description: Private key of the GitHub App used to push to the BCR fork and open its pull request
         required: true
 
 permissions:
@@ -23,7 +23,8 @@ jobs:
       contents: write
       id-token: write
       attestations: write
-    uses: bazel-contrib/publish-to-bcr/.github/workflows/publish.yaml@v1.7.0 # 1ae09341a6014e9bea052879c42392ac6b8b632c
+    # TODO: Switch back to bazel-contrib/publish-to-bcr once GitHub App token support lands upstream.
+    uses: Ahajha/publish-to-bcr/.github/workflows/publish.yaml@b46c7f96a9fafd34c63538fe6f9174f86ad676bc # github-app-token
     with:
       tag_name: ${{ inputs.tag_name }}
       tag_prefix: ''
@@ -32,5 +33,6 @@ jobs:
       draft: false
       download_default_release_artifacts: true
       release_artifacts_run_id: ${{ github.run_id }}
+      app_client_id: ${{ vars.BCR_BOT_CLIENT_ID }}
     secrets:
-      publish_token: ${{ secrets.publish_token }}
+      app_private_key: ${{ secrets.BCR_BOT_PRIVATE_KEY }}
