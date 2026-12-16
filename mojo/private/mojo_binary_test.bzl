@@ -254,7 +254,7 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
         fail("failed to find libpython, please report this at https://github.com/modular/rules_mojo/issues")
 
     default_path = ctx.attr.env.get("PATH") or ctx.configuration.default_shell_env.get("PATH") or "/usr/bin:/bin:/usr/sbin"
-    runtime_env = dict(ctx.attr.env) | {
+    runtime_env = resolve_env(mojo_toolchain.preprocessed_runtime_env, is_runtime = True) | dict(ctx.attr.env) | {
         "MODULAR_PYTHON_EXECUTABLE": py_toolchain.py3_runtime.interpreter.short_path,
         "MOJO_PYTHON": py_toolchain.py3_runtime.interpreter.short_path,
         "MOJO_PYTHON_LIBRARY": libpython,
@@ -264,7 +264,6 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
         "PYTHONPATH": python_path,
         "PYTHONSAFEPATH": "affirmative",
     }
-    runtime_env.update(resolve_env(mojo_toolchain.preprocessed_runtime_env, is_runtime = True))
     for key, value in runtime_env.items():
         runtime_env[key] = ctx.expand_make_variables(
             "env",
