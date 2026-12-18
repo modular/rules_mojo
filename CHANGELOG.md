@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/modular/rules_mojo/compare/0.10.0...0.10.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* Don't open a BCR pull request when releasing ([#133](https://github.com/modular/rules_mojo/issues/133)) ([9abd90c](https://github.com/modular/rules_mojo/commit/9abd90c6b9223289390bad192984d5b659005d88))
+
 ## [0.10.0](https://github.com/modular/rules_mojo/compare/0.9.1...0.10.0) (2026-12-16)
 
 
