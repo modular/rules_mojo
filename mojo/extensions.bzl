@@ -5,7 +5,7 @@ load("//mojo:mojo_host_platform.bzl", "mojo_host_platform")
 load("//mojo/private:mojo_gpu_toolchains_repository.bzl", "mojo_gpu_toolchains_repository")
 
 _PLATFORMS = ["linux_aarch64", "linux_x86_64", "macos_arm64"]
-_DEFAULT_VERSION = "1.3.0.dev2026111601"
+_DEFAULT_VERSION = "1.3.0"
 
 # Generated from official wheel metadata; update with tools/getshas.py.
 _KNOWN_RELEASES = {
@@ -63,23 +63,22 @@ _KNOWN_RELEASES = {
             sha256 = "3d631f7e798c11d0029c4a892ebae1f5742751fac0c526af74b45a8ae07c3acb",
         ),
     },
-    # TODO: Remove when 1.3.0 releases
-    "1.3.0.dev2026111601": {
+    "1.3.0": {
         "linux_aarch64": struct(
-            url = "https://whl.modular.com/nightly/mojo-compiler/mojo_compiler-1.3.0.dev2026111601-py3-none-manylinux_2_34_aarch64.whl",
-            sha256 = "963141d97bed5d7afc01eea54dcfc12143b345f02ee8ed91a2f08254da24604c",
+            url = "https://files.pythonhosted.org/packages/31/23/477b8c2d7e1c60f621f21896f7af4b2917de3cbe2636097a85de10d86ee3/mojo_compiler-1.3.0-py3-none-manylinux_2_34_aarch64.whl",
+            sha256 = "c51a39d83d2aead159e0bdc60d1f482e50d735636a80734e15a3dde0eef02a58",
         ),
         "linux_x86_64": struct(
-            url = "https://whl.modular.com/nightly/mojo-compiler/mojo_compiler-1.3.0.dev2026111601-py3-none-manylinux_2_34_x86_64.whl",
-            sha256 = "6a74919264b34f19b5674587e4ef9b8105241897800316f8aa40c545533fca0f",
+            url = "https://files.pythonhosted.org/packages/ed/41/b58cfd8b30d5a51fe2ea60ae94c3302e6e2a975684857d36b46546e40374/mojo_compiler-1.3.0-py3-none-manylinux_2_34_x86_64.whl",
+            sha256 = "1859a7c7a5f1e428f87f067067307901668e4a47682f9511d3e7284d0e9c0535",
         ),
         "macos_arm64": struct(
-            url = "https://whl.modular.com/nightly/mojo-compiler/mojo_compiler-1.3.0.dev2026111601-py3-none-macosx_13_0_arm64.whl",
-            sha256 = "1a24cdd221274ab7c6aa397c329f36c958ab5dd86a575a343e7963908efbb19f",
+            url = "https://files.pythonhosted.org/packages/2b/ef/a29c29fa2d0e2ade8134cedd41ba1ac0a3f3d91d7eaa46f4c5126c59d493/mojo_compiler-1.3.0-py3-none-macosx_13_0_arm64.whl",
+            sha256 = "47bb59a9db499bbfdb18d524a848a2fdeea8d3bb2083e63ca55a82db4048eff8",
         ),
         "mojo_compiler_mojo_libs": struct(
-            url = "https://whl.modular.com/nightly/mojo-compiler-mojo-libs/mojo_compiler_mojo_libs-1.3.0.dev2026111601-py3-none-any.whl",
-            sha256 = "32b44ec09bbe092715bc7e0333bdcf089e24ed74196f1ac62ab489c7977049fc",
+            url = "https://files.pythonhosted.org/packages/4e/6b/67d6df28fb28e47c6578166feae326815cfb70b766c49ec6388396b6f726/mojo_compiler_mojo_libs-1.3.0-py3-none-any.whl",
+            sha256 = "2ad093a25f83f4234d7f87ca036c8989e8f8ba85f92348bf05089f725a063287",
         ),
     },
 }
