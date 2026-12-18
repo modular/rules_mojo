@@ -1,0 +1,47 @@
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_shared_library.bzl", "cc_shared_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("//mojo:mojo_shared_library.bzl", "mojo_shared_library")
+
+# A mojo_shared_library in the dynamic_deps of a cc_test and of a
+# cc_shared_library.
+
+mojo_shared_library(
+    name = "foo",
+    srcs = ["foo.mojo"],
+)
+
+cc_library(
+    name = "bar",
+    srcs = ["bar.c"],
+)
+
+cc_shared_library(
+    name = "bar_shared",
+    deps = [":bar"],
+)
+
+cc_library(
+    name = "baz",
+    srcs = ["baz.c"],
+)
+
+cc_shared_library(
+    name = "baz_shared",
+    dynamic_deps = [":foo"],
+    deps = [":baz"],
+)
+
+cc_test(
+    name = "dynamic_deps_test",
+    srcs = ["dynamic_deps_test.c"],
+    dynamic_deps = [
+        ":bar_shared",
+        ":baz_shared",
+        ":foo",
+    ],
+    deps = [
+        ":bar",
+        ":baz",
+    ],
+)
