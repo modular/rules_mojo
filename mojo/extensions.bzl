@@ -5,7 +5,7 @@ load("//mojo:mojo_host_platform.bzl", "mojo_host_platform")
 load("//mojo/private:mojo_gpu_toolchains_repository.bzl", "mojo_gpu_toolchains_repository")
 
 _PLATFORMS = ["linux_aarch64", "linux_x86_64", "macos_arm64"]
-_DEFAULT_VERSION = "1.3.0.dev2026111601"
+_DEFAULT_VERSION = "1.3.0"
 
 # Generated from official wheel metadata; update with tools/getshas.py.
 _KNOWN_RELEASES = {
