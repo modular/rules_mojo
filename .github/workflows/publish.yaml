@@ -30,8 +30,8 @@ jobs:
       tag_prefix: ''
       registry_fork: modular/bazel-central-registry
       attest: true
-      draft: false
       download_default_release_artifacts: true
+      open_pull_request: false
       release_artifacts_run_id: ${{ github.run_id }}
       app_client_id: ${{ vars.BCR_BOT_CLIENT_ID }}
     secrets:
