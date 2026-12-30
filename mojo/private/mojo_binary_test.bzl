@@ -44,7 +44,7 @@ one, for example one with a prebuilt compiler and runtime.
         allow_files = True,
         doc = """\
 Additional files to pass to the compiler command line. Files specified here can
-then be used in copts with the $(location) function.
+then be used in copts with the $(execpath) function.
 """,
     ),
     "_mojo_copts": attr.label(
@@ -207,7 +207,7 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
         linking_contexts = [object_linking_context, ccdeps.linking_context],
         name = ctx.label.name,
         user_link_flags = ctx.attr.linkopts,
-        **link_kwargs
+        **link_kwargs,
     )
 
     data = ctx.attr.data

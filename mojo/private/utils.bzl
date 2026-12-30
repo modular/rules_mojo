@@ -130,15 +130,15 @@ def parse_value(ctx, value, targets):
     """Parses a string without expanding paths.
 
     ctx.expand_location can't be used for this since it doesn't support path
-    mapping, so $(location), $(execpath), $(rootpath) and $(rlocationpath) are
+    mapping, so $(execpath), $(execpath), $(rootpath) and $(rlocationpath) are
     instead turned into File references, which are expanded by Args once the
     action is being constructed.
 
-    `a$(location :b)c$(location :d)` becomes `["a", <File b>, "c", <File d>]`.
+    `a$(execpath :b)c$(execpath :d)` becomes `["a", <File b>, "c", <File d>]`.
 
     Args:
         ctx: The rule context, used to resolve labels.
-        value: A string that may contain any number of $(location <label>) style
+        value: A string that may contain any number of $(execpath <label>) style
             references, each expanding to exactly one file.
         targets: Targets that labels in value may refer to.
 
