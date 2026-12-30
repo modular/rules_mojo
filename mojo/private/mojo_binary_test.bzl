@@ -12,6 +12,7 @@ load(":transitions.bzl", "python_version_transition")
 load(":utils.bzl", "MOJO_EXTENSIONS", "collect_mojoinfo", "env_shim_attrs", "format_import", "handle_copt", "is_exec_config", "resolve_env", "shim_args")
 
 _PYTHON_TOOLCHAIN_TYPE = "@rules_python//python:toolchain_type"
+_PYTHON_CC_TOOLCHAIN_TYPE = "@rules_python//python/cc:toolchain_type"
 _ATTRS = {
     "srcs": attr.label_list(
         allow_files = MOJO_EXTENSIONS,
@@ -66,6 +67,7 @@ by bazel.
 
 _TOOLCHAINS = use_cc_toolchain() + [
     _PYTHON_TOOLCHAIN_TYPE,
+    _PYTHON_CC_TOOLCHAIN_TYPE,
 ]
 
 _EXEC_GROUPS = {
@@ -99,6 +101,19 @@ def _find_main(name, srcs, main):
 
 def _format_include(arg):
     return ["-I", arg.dirname]
+
+def _find_libpython(ctx):
+    # https://github.com/bazelbuild/rules_python/issues/2262
+    py_cc_toolchain = ctx.toolchains[_PYTHON_CC_TOOLCHAIN_TYPE].py_cc_toolchain
+    py_linking_context = py_cc_toolchain.libs.providers_map["CcInfo"].linking_context
+
+    for input in py_linking_context.linker_inputs.to_list():
+        for lib in input.libraries:
+            file = lib.resolved_symlink_dynamic_library
+            if file.basename.startswith("libpython"):
+                return file.short_path
+
+    fail("failed to find libpython, please report this at https://github.com/modular/rules_mojo/issues")
 
 def _mojo_binary_test_implementation(ctx, *, shared_library = False):
     cc_toolchain = find_cc_toolchain(ctx)
@@ -243,15 +258,7 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
     for path in depset(transitive = python_imports).to_list():
         python_path += "../" + path + ":"
 
-    # https://github.com/bazelbuild/rules_python/issues/2262
-    libpython = None
-    for file in py_toolchain.py3_runtime.files.to_list():
-        if file.basename.startswith("libpython"):
-            libpython = file.short_path
-            break  # if there are multiple any of them should work and they are likely symlinks to each other
-
-    if not libpython:
-        fail("failed to find libpython, please report this at https://github.com/modular/rules_mojo/issues")
+    libpython = _find_libpython(ctx)
 
     default_path = ctx.attr.env.get("PATH") or ctx.configuration.default_shell_env.get("PATH") or "/usr/bin:/bin:/usr/sbin"
     runtime_env = resolve_env(mojo_toolchain.preprocessed_runtime_env, is_runtime = True) | dict(ctx.attr.env) | {
