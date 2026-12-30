@@ -29,6 +29,11 @@ bzl_library(
     name = "mojo_host_platform",
     srcs = ["mojo_host_platform.bzl"],
     visibility = ["//visibility:public"],
+    deps = [
+        "//mojo/host_platform:amd",
+        "//mojo/host_platform:metal",
+        "//mojo/host_platform:nvidia",
+    ],
 )
 
 bzl_library(
