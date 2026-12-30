@@ -103,6 +103,7 @@ def _format_include(arg):
     return ["-I", arg.dirname]
 
 def _find_libpython(ctx):
+    # type: (ctx) -> File
     # https://github.com/bazelbuild/rules_python/issues/2262
     py_cc_toolchain = ctx.toolchains[_PYTHON_CC_TOOLCHAIN_TYPE].py_cc_toolchain
     py_linking_context = py_cc_toolchain.libs.providers_map["CcInfo"].linking_context
@@ -120,7 +121,7 @@ def _find_libpython(ctx):
     if not result:
         fail("failed to find libpython, please report this at https://github.com/modular/rules_mojo/issues")
 
-    return result.short_path
+    return result
 
 def _mojo_binary_test_implementation(ctx, *, shared_library = False):
     cc_toolchain = find_cc_toolchain(ctx)
@@ -252,6 +253,8 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
                 ctx.runfiles(transitive_files = target[PyInfo].transitive_sources),
             )
 
+    libpython = _find_libpython(ctx)
+
     # Collect transitive shared libraries that must exist at runtime, including
     # those propagated through mojo_library deps
     transitive_libraries = []
@@ -259,19 +262,17 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
         for library in linker_input.libraries:
             if library.dynamic_library and not library.pic_static_library and not library.static_library:
                 transitive_libraries.append(depset([library]))
-                transitive_runfiles.append(ctx.runfiles(transitive_files = depset([library.dynamic_library])))
+                transitive_runfiles.append(ctx.runfiles(transitive_files = depset([library.dynamic_library, libpython])))
 
     python_path = ""
     for path in depset(transitive = python_imports).to_list():
         python_path += "../" + path + ":"
 
-    libpython = _find_libpython(ctx)
-
     default_path = ctx.attr.env.get("PATH") or ctx.configuration.default_shell_env.get("PATH") or "/usr/bin:/bin:/usr/sbin"
     runtime_env = resolve_env(mojo_toolchain.preprocessed_runtime_env, is_runtime = True) | dict(ctx.attr.env) | {
         "MODULAR_PYTHON_EXECUTABLE": py_toolchain.py3_runtime.interpreter.short_path,
         "MOJO_PYTHON": py_toolchain.py3_runtime.interpreter.short_path,
-        "MOJO_PYTHON_LIBRARY": libpython,
+        "MOJO_PYTHON_LIBRARY": libpython.short_path,
         "PATH": paths.dirname(py_toolchain.py3_runtime.interpreter.short_path) + ":" + default_path,  # python < 3.11 doesn't set sys.executable correctly when Py_Initialize is called unless it's in the $PATH
         "PYTHONEXECUTABLE": py_toolchain.py3_runtime.interpreter.short_path,
         "PYTHONNOUSERSITE": "affirmative",
