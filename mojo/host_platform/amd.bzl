@@ -67,7 +67,7 @@ def _detect_with_amd_smi(rctx, amd_smi, gpu_mapping):
         return None
 
     # amd-smi outputs warnings to stdout, filter them out
-    json_lines = [l for l in result.stdout.splitlines() if not l.startswith("WARNING:")]
+    json_lines = [line for line in result.stdout.splitlines() if not line.startswith("WARNING:")]
     failure_sentinel = {"DECODE": "FAILED"}
     blob = json.decode("\n".join(json_lines), default = failure_sentinel)
     if blob == failure_sentinel:
