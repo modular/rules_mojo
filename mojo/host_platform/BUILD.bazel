@@ -1,0 +1,28 @@
+load("@bazel_lib//:bzl_library.bzl", "bzl_library")
+
+bzl_library(
+    name = "common",
+    srcs = ["common.bzl"],
+    visibility = ["//visibility:public"],
+)
+
+bzl_library(
+    name = "amd",
+    srcs = ["amd.bzl"],
+    visibility = ["//visibility:public"],
+    deps = [":common"],
+)
+
+bzl_library(
+    name = "metal",
+    srcs = ["metal.bzl"],
+    visibility = ["//visibility:public"],
+    deps = [":common"],
+)
+
+bzl_library(
+    name = "nvidia",
+    srcs = ["nvidia.bzl"],
+    visibility = ["//visibility:public"],
+    deps = [":common"],
+)
