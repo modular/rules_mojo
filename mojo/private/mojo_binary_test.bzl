@@ -207,7 +207,7 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
         linking_contexts = [object_linking_context, ccdeps.linking_context],
         name = ctx.label.name,
         user_link_flags = ctx.attr.linkopts,
-        **link_kwargs
+        **link_kwargs,
     )
 
     data = ctx.attr.data
