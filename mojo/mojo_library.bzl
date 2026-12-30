@@ -141,7 +141,7 @@ mojo_library = rule(
             allow_files = True,
             doc = """\
 Additional files to pass to the compiler command line. Files specified here can
-then be used in copts with the $(location) function.
+then be used in copts with the $(execpath) function.
 """,
         ),
         "copts": attr.string_list(
@@ -151,7 +151,7 @@ Additional compiler options to pass to the Mojo compiler.
 Order of options:
 1. copts from mojo_toolchain.precompile_copts
 2. copts from //:mojo_precompile_copt (if not building in exec config)
-3. copts from this attribute, with $(location) expanded for files in
+3. copts from this attribute, with $(execpath) expanded for files in
    additional_compiler_inputs.
 
 NOTE: copts from --mojocopt and mojo_toolchain.copts are not passed to 'mojo

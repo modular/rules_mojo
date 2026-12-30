@@ -22,7 +22,7 @@ mojo_test(
     name = "single_arg_relative_path",
     srcs = ["main.mojo"],
     additional_compiler_inputs = [":input.bc"],
-    copts = ["--bitcode-libs=$(location :input.bc)"],
+    copts = ["--bitcode-libs=$(execpath :input.bc)"],
 )
 
 mojo_test(
@@ -93,7 +93,7 @@ mojo_library(
     additional_compiler_inputs = ["//tests/expand_make_vars:input.bc"],
     copts = [
         "--bitcode-libs",
-        "$(location //tests/expand_make_vars:input.bc)",
+        "$(execpath //tests/expand_make_vars:input.bc)",
     ],
 )
 

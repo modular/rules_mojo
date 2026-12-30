@@ -15,7 +15,7 @@ def _mojo_toolchain_impl(ctx):
         build_files.append(dep[DefaultInfo].default_runfiles.files)
         build_files.append(dep[DefaultInfo].files)
 
-    # $(location) and friends are NOT expanded to strings here, since
+    # $(execpath) and friends are NOT expanded to strings here, since
     # ctx.expand_location doesn't support path mapping. Instead the values are
     # parsed into pieces (strings and Files) that are expanded when the args of
     # an action are constructed. See parse_env in //mojo/private:utils.bzl.
@@ -76,7 +76,7 @@ mojo_toolchain = rule(
         ),
         "build_env": attr.string_dict(
             mandatory = False,
-            doc = "Dict of environment variables to set during compilation. Additive on precompile_env. Supports $(location) for build_tools, precompile_tools, mojo and lld.",
+            doc = "Dict of environment variables to set during compilation. Additive on precompile_env. Supports $(execpath) for build_tools, precompile_tools, mojo and lld.",
         ),
         "build_tools": attr.label_list(
             providers = [DefaultInfo],
@@ -91,7 +91,7 @@ mojo_toolchain = rule(
         ),
         "precompile_env": attr.string_dict(
             mandatory = False,
-            doc = "Dict of environment variables to set during precompilation. Supports $(location) for precompile_tools and mojo.",
+            doc = "Dict of environment variables to set during precompilation. Supports $(execpath) for precompile_tools and mojo.",
         ),
         "precompile_tools": attr.label_list(
             providers = [DefaultInfo],
@@ -122,7 +122,7 @@ mojo_toolchain = rule(
         ),
         "runtime_env": attr.string_dict(
             mandatory = False,
-            doc = "Dict of environment variables to set on compiled Mojo programs at runtime. Supports $(location) and $(rootpath) for extra_runfiles.",
+            doc = "Dict of environment variables to set on compiled Mojo programs at runtime. Supports $(execpath) and $(rootpath) for extra_runfiles.",
         ),
         "extra_runfiles": attr.label_list(
             providers = [DefaultInfo],

@@ -10,11 +10,11 @@ genrule(
         "__init__.mojo",
         "main.mojo",
     ],
-    cmd = """cat << 'EOF' > $(location main.mojo)
+    cmd = """cat << 'EOF' > $(execpath main.mojo)
 def main():
     pass
 EOF
-touch $(location __init__.mojo)
+touch $(execpath __init__.mojo)
 """,
 )
 

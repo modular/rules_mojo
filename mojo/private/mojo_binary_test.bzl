@@ -44,7 +44,7 @@ one, for example one with a prebuilt compiler and runtime.
         allow_files = True,
         doc = """\
 Additional files to pass to the compiler command line. Files specified here can
-then be used in copts with the $(location) function.
+then be used in copts with the $(execpath) function.
 """,
     ),
     "_mojo_copts": attr.label(
