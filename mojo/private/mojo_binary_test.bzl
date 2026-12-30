@@ -107,13 +107,20 @@ def _find_libpython(ctx):
     py_cc_toolchain = ctx.toolchains[_PYTHON_CC_TOOLCHAIN_TYPE].py_cc_toolchain
     py_linking_context = py_cc_toolchain.libs.providers_map["CcInfo"].linking_context
 
+    # For some reason, the `.so.1.0` file resolves, the plain `.so` does not.
+    # Prefer it if found, just look for the longest basename. There's probably more to this.
+    result = None  # type: File | None
     for input in py_linking_context.linker_inputs.to_list():
         for lib in input.libraries:
             file = lib.resolved_symlink_dynamic_library
             if file.basename.startswith("libpython"):
-                return file.short_path
+                if not result or len(file.basename) > len(result.basename):
+                    result = file
 
-    fail("failed to find libpython, please report this at https://github.com/modular/rules_mojo/issues")
+    if not result:
+        fail("failed to find libpython, please report this at https://github.com/modular/rules_mojo/issues")
+
+    return result.short_path
 
 def _mojo_binary_test_implementation(ctx, *, shared_library = False):
     cc_toolchain = find_cc_toolchain(ctx)
@@ -222,7 +229,7 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
         linking_contexts = [object_linking_context, ccdeps.linking_context],
         name = ctx.label.name,
         user_link_flags = ctx.attr.linkopts,
-        **link_kwargs
+        **link_kwargs,
     )
 
     data = ctx.attr.data
