@@ -12,6 +12,7 @@ load(":transitions.bzl", "python_version_transition")
 load(":utils.bzl", "MOJO_EXTENSIONS", "collect_mojoinfo", "env_shim_attrs", "format_import", "handle_copt", "is_exec_config", "resolve_env", "shim_args")
 
 _PYTHON_TOOLCHAIN_TYPE = "@rules_python//python:toolchain_type"
+_PYTHON_CC_TOOLCHAIN_TYPE = "@rules_python//python/cc:toolchain_type"
 _ATTRS = {
     "srcs": attr.label_list(
         allow_files = MOJO_EXTENSIONS,
@@ -66,6 +67,7 @@ by bazel.
 
 _TOOLCHAINS = use_cc_toolchain() + [
     _PYTHON_TOOLCHAIN_TYPE,
+    _PYTHON_CC_TOOLCHAIN_TYPE,
 ]
 
 _EXEC_GROUPS = {
@@ -99,6 +101,27 @@ def _find_main(name, srcs, main):
 
 def _format_include(arg):
     return ["-I", arg.dirname]
+
+def _find_libpython(ctx):
+    # type: (ctx) -> File
+    # https://github.com/bazelbuild/rules_python/issues/2262
+    py_cc_toolchain = ctx.toolchains[_PYTHON_CC_TOOLCHAIN_TYPE].py_cc_toolchain
+    py_linking_context = py_cc_toolchain.libs.providers_map["CcInfo"].linking_context
+
+    # For some reason, the `.so.1.0` file resolves, the plain `.so` does not.
+    # Prefer it if found, just look for the longest basename. There's probably more to this.
+    result = None  # type: File | None
+    for input in py_linking_context.linker_inputs.to_list():
+        for lib in input.libraries:
+            file = lib.resolved_symlink_dynamic_library
+            if file.basename.startswith("libpython"):
+                if not result or len(file.basename) > len(result.basename):
+                    result = file
+
+    if not result:
+        fail("failed to find libpython, please report this at https://github.com/modular/rules_mojo/issues")
+
+    return result
 
 def _mojo_binary_test_implementation(ctx, *, shared_library = False):
     cc_toolchain = find_cc_toolchain(ctx)
@@ -230,6 +253,8 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
                 ctx.runfiles(transitive_files = target[PyInfo].transitive_sources),
             )
 
+    libpython = _find_libpython(ctx)
+
     # Collect transitive shared libraries that must exist at runtime, including
     # those propagated through mojo_library deps
     transitive_libraries = []
@@ -237,27 +262,17 @@ def _mojo_binary_test_implementation(ctx, *, shared_library = False):
         for library in linker_input.libraries:
             if library.dynamic_library and not library.pic_static_library and not library.static_library:
                 transitive_libraries.append(depset([library]))
-                transitive_runfiles.append(ctx.runfiles(transitive_files = depset([library.dynamic_library])))
+                transitive_runfiles.append(ctx.runfiles(transitive_files = depset([library.dynamic_library, libpython])))
 
     python_path = ""
     for path in depset(transitive = python_imports).to_list():
         python_path += "../" + path + ":"
 
-    # https://github.com/bazelbuild/rules_python/issues/2262
-    libpython = None
-    for file in py_toolchain.py3_runtime.files.to_list():
-        if file.basename.startswith("libpython"):
-            libpython = file.short_path
-            break  # if there are multiple any of them should work and they are likely symlinks to each other
-
-    if not libpython:
-        fail("failed to find libpython, please report this at https://github.com/modular/rules_mojo/issues")
-
     default_path = ctx.attr.env.get("PATH") or ctx.configuration.default_shell_env.get("PATH") or "/usr/bin:/bin:/usr/sbin"
     runtime_env = resolve_env(mojo_toolchain.preprocessed_runtime_env, is_runtime = True) | dict(ctx.attr.env) | {
         "MODULAR_PYTHON_EXECUTABLE": py_toolchain.py3_runtime.interpreter.short_path,
         "MOJO_PYTHON": py_toolchain.py3_runtime.interpreter.short_path,
-        "MOJO_PYTHON_LIBRARY": libpython,
+        "MOJO_PYTHON_LIBRARY": libpython.short_path,
         "PATH": paths.dirname(py_toolchain.py3_runtime.interpreter.short_path) + ":" + default_path,  # python < 3.11 doesn't set sys.executable correctly when Py_Initialize is called unless it's in the $PATH
         "PYTHONEXECUTABLE": py_toolchain.py3_runtime.interpreter.short_path,
         "PYTHONNOUSERSITE": "affirmative",
