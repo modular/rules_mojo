@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.1](https://github.com/modular/rules_mojo/compare/0.10.0...0.10.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* Don't open a BCR pull request when releasing ([#133](https://github.com/modular/rules_mojo/issues/133)) ([9abd90c](https://github.com/modular/rules_mojo/commit/9abd90c6b9223289390bad192984d5b659005d88))
+* Find libpython in a way compatible with rules_python 2.4.0+ ([#137](https://github.com/modular/rules_mojo/issues/137)) ([2474532](https://github.com/modular/rules_mojo/commit/24745321007cfb88cafe933b75d758d321f848de))
+
 ## [0.10.0](https://github.com/modular/rules_mojo/compare/0.9.1...0.10.0) (2026-12-16)
 
 
